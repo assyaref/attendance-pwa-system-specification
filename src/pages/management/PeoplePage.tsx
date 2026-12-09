@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { getApi } from "@/api";
 import { Badge, Button, Card, CardBody, CardHeader, Dialog, EmptyState, Field, Input, Select, Switch, TableWrap, Td, Tabs, Th, statusTone } from "@/components/ui";
 import { jakartaDate, nowISO } from "@/lib/policy";
@@ -43,6 +43,34 @@ const emptyAssignment = (): EmployeeAssignment => ({
   updated_at: nowISO(),
 });
 
+type ImportRow = { row: number; data: Partial<Employee> & { full_name?: string; employee_code?: string }; errors: string[]; status: "ready" | "ok" | "fail" | "skip"; message?: string };
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let cur: string[] = [];
+  let cell = "";
+  let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (q) {
+      if (ch === '"' && next === '"') { cell += '"'; i++; }
+      else if (ch === '"') { q = false; }
+      else { cell += ch; }
+    } else if (ch === '"') { q = true; }
+    else if (ch === ",") { cur.push(cell.trim()); cell = ""; }
+    else if (ch === "\n") { cur.push(cell.trim()); rows.push(cur); cur = []; cell = ""; }
+    else if (ch !== "\r") { cell += ch; }
+  }
+  if (cell.length || cur.length) { cur.push(cell.trim()); rows.push(cur); }
+  return rows.filter((r) => r.some((c) => c !== ""));
+}
+
+const IMPORT_HEADERS = ["employee_code","full_name","email","phone","department","job_title","join_date","employment_status","active","initial_password"] as const;
+const IMPORT_TEMPLATE = `employee_code,full_name,email,phone,department,job_title,join_date,employment_status,active,initial_password
+EMP-001,Budi Santoso,budi@company.com,08123456789,Operasional,Field Engineer,2026-01-10,PERMANENT,TRUE,Pro@2026
+EMP-002,Siti Aminah,siti@company.com,08129876543,HR,HR Officer,2026-02-01,CONTRACT,TRUE,Pro@2026`;
+
 export function PeoplePage() {
   const api = getApi().adapter;
   const { employees, departments, projects, locations, assignments, policies, refreshCore, pushToast } = useApp();
@@ -53,6 +81,10 @@ export function PeoplePage() {
   const [asg, setAsg] = useState<EmployeeAssignment | null>(null);
   const [filter, setFilter] = useState({ projectId: "", deptId: "", q: "" });
   const [busy, setBusy] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importRows, setImportRows] = useState<ImportRow[]>([]);
+  const [importBusy, setImportBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   const filteredEmployees = useMemo(
     () =>
@@ -84,7 +116,7 @@ export function PeoplePage() {
       if (!emp.department_id) throw new Error("Pilih departemen.");
       await api.saveEmployee(emp, initPwd || undefined);
       await refreshCore();
-      pushToast({ kind: "success", title: "Data karyawan disimpan", detail: `${emp.employee_code} · ${emp.full_name}` });
+      pushToast({ kind: "success", title: "Data karyawan disimpan", detail: `${emp.employee_code} A� ${emp.full_name}` });
       setEmp(null);
       setInitPwd("");
     } catch (e) {
@@ -93,6 +125,90 @@ export function PeoplePage() {
       setBusy(false);
     }
   }, [api, emp, initPwd, pushToast, refreshCore]);
+
+  const downloadImportTemplate = useCallback(() => {
+    const blob = new Blob([IMPORT_TEMPLATE], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "template-import-karyawan.csv"; a.click();
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const handleImportFile = useCallback(async (file: File) => {
+    const text = await file.text();
+    const grid = parseCsv(text);
+    if (grid.length < 2) { pushToast({ kind: "error", title: "File kosong/tidak valid", detail: "Gunakan template CSV." }); return; }
+    const header = grid[0].map((h) => h.toLowerCase().replace(/[^a-z0-9_]/g, ""));
+    const idx = (name: string) => header.indexOf(name);
+    const req = ["employee_code", "full_name", "email", "department"]; 
+    const missing = req.filter((r) => idx(r) < 0);
+    if (missing.length) { pushToast({ kind: "error", title: "Kolom wajib hilang", detail: missing.join(", ") }); return; }
+    const byCode = new Map(employees.map((e) => [e.employee_code.toLowerCase(), e]));
+    const byDeptName = new Map(departments.map((d) => [d.name.toLowerCase(), d.department_id]));
+    const byDeptId = new Map(departments.map((d) => [d.department_id.toLowerCase(), d.department_id]));
+    const rows: ImportRow[] = grid.slice(1).map((cells, i) => {
+      const get = (n: string) => (idx(n) >= 0 ? (cells[idx(n)] ?? "").trim() : "");
+      const code = get("employee_code");
+      const name = get("full_name");
+      const email = get("email");
+      const deptRaw = get("department");
+      const deptId = byDeptName.get(deptRaw.toLowerCase()) || byDeptId.get(deptRaw.toLowerCase()) || "";
+      const statusRaw = get("employment_status").toUpperCase();
+      const employment_status = (["PERMANENT","CONTRACT","PROBATION","DAILY"].includes(statusRaw) ? statusRaw : "PERMANENT") as Employee["employment_status"];
+      const active = get("active") ? ["true","1","yes","ya","aktif"].includes(get("active").toLowerCase()) : true;
+      const join = get("join_date") || jakartaDate();
+      const errors: string[] = [];
+      if (!code) errors.push("employee_code kosong");
+      if (!name) errors.push("full_name kosong");
+      if (!email) errors.push("email kosong");
+      if (!deptId) errors.push(`department '${deptRaw}' tidak ditemukan`);
+      const existing = byCode.get(code.toLowerCase());
+      const data: Partial<Employee> & { full_name?: string; employee_code?: string; _initialPassword?: string } = {
+        ...(existing ?? emptyEmployee()),
+        employee_code: code || (existing?.employee_code ?? ""),
+        full_name: name || (existing?.full_name ?? ""),
+        email: email || (existing?.email ?? ""),
+        phone: get("phone") || existing?.phone || "",
+        department_id: deptId || existing?.department_id || "",
+        job_title: get("job_title") || existing?.job_title || "",
+        join_date: join,
+        employment_status,
+        active,
+        updated_at: nowISO(),
+        created_at: existing?.created_at ?? nowISO(),
+      };
+      (data as any)._initialPassword = get("initial_password") || undefined;
+      return { row: i + 2, data, errors, status: errors.length ? "fail" : "ready", message: errors.join("; ") || (existing ? "update" : "baru") };
+    });
+    setImportRows(rows);
+  }, [departments, employees, pushToast]);
+
+  const runImport = useCallback(async () => {
+    const ready = importRows.filter((r) => r.status === "ready");
+    if (!ready.length) { pushToast({ kind: "warn", title: "Tidak ada baris siap import" }); return; }
+    setImportBusy(true);
+    let ok = 0; let fail = 0;
+    const next = [...importRows];
+    for (let i = 0; i < next.length; i++) {
+      const r = next[i];
+      if (r.status !== "ready") continue;
+      try {
+        const pwd = (r.data as any)._initialPassword as string | undefined;
+        const payload = { ...(r.data as Employee) };
+        delete (payload as any)._initialPassword;
+        await api.saveEmployee(payload, pwd);
+        next[i] = { ...r, status: "ok", message: "tersimpan" };
+        ok++;
+      } catch (e) {
+        next[i] = { ...r, status: "fail", message: (e as Error).message };
+        fail++;
+      }
+      setImportRows([...next]);
+    }
+    await refreshCore();
+    setImportBusy(false);
+    pushToast({ kind: fail ? "warn" : "success", title: "Import selesai", detail: `${ok} berhasil, ${fail} gagal` });
+  }, [api, importRows, pushToast, refreshCore]);
 
   const saveAsg = useCallback(async () => {
     if (!asg) return;
@@ -171,7 +287,12 @@ export function PeoplePage() {
             </Field>
           )}
           <div className="ml-auto flex gap-2">
-            {tab === "employees" && can("employee.write") && <Button onClick={() => setEmp(emptyEmployee())}>+ Karyawan</Button>}
+            {tab === "employees" && can("employee.write") && (
+              <>
+                <Button variant="outline" onClick={() => { setImportOpen(true); setImportRows([]); }}>Import CSV</Button>
+                <Button onClick={() => setEmp(emptyEmployee())}>+ Karyawan</Button>
+              </>
+            )}
             {tab === "assignments" && can("assignment.write") && <Button onClick={() => setAsg(emptyAssignment())}>+ Penugasan</Button>}
           </div>
         </CardBody>
@@ -315,13 +436,54 @@ export function PeoplePage() {
       </Dialog>
 
       <Dialog
+        open={importOpen}
+        onClose={() => { if (!importBusy) setImportOpen(false); }}
+        title="Import Karyawan (CSV)"
+        description="Upload CSV untuk tambah/update karyawan massal. Kolom wajib: employee_code, full_name, email, department. Department harus cocok dengan nama/ID departemen."
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" onClick={downloadImportTemplate}>Download template</Button>
+            <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importBusy}>Pilih file CSV</Button>
+            <Button onClick={() => void runImport()} disabled={importBusy || importRows.every((r) => r.status !== "ready")}>{importBusy ? "Mengimport..." : `Import ${importRows.filter((r)=>r.status==='ready').length} baris`}</Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImportFile(f); e.currentTarget.value = ""; }} />
+          <div className="rounded-lg border border-[#E5EAF1] bg-[#F8FAFC] px-3 py-2 text-[11px] text-[#64748B]">
+            Kolom didukung: {IMPORT_HEADERS.join(", ")}. <span className="font-medium text-[#172033]">employment_status</span>: PERMANENT/CONTRACT/PROBATION/DAILY. <span className="font-medium text-[#172033]">active</span>: TRUE/FALSE. Baris dengan kode yang sudah ada akan di-update.
+          </div>
+          {importRows.length === 0 ? (
+            <EmptyState title="Belum ada file dipilih" description="Download template, isi data, lalu upload CSV." />
+          ) : (
+            <TableWrap>
+              <thead><tr><Th>Baris</Th><Th>Kode</Th><Th>Nama</Th><Th>Departemen</Th><Th>Status</Th><Th>Hasil</Th></tr></thead>
+              <tbody>
+                {importRows.map((r) => (
+                  <tr key={r.row}>
+                    <Td className="text-xs">{r.row}</Td>
+                    <Td className="font-mono text-xs">{String(r.data.employee_code || "-")}</Td>
+                    <Td className="text-xs">{String(r.data.full_name || "-")}</Td>
+                    <Td className="text-xs">{departments.find((d)=>d.department_id===r.data.department_id)?.name || r.data.department_id || "-"}</Td>
+                    <Td><Badge tone={r.status==="ok"?"green":r.status==="fail"?"red":r.status==="ready"?"blue":"slate"}>{r.status.toUpperCase()}</Badge></Td>
+                    <Td className="text-[11px] text-slate-600">{r.message}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+          )}
+        </div>
+      </Dialog>
+
+      <Dialog
         open={!!asg}
         onClose={() => setAsg(null)}
         title={asg?.assignment_id ? "Edit penugasan" : "Penugasan baru"}
         footer={
           <>
             <Button variant="outline" onClick={() => setAsg(null)}>Batal</Button>
-            <Button onClick={saveAsg} disabled={busy}>{busy ? "Menyimpan…" : "Simpan penugasan"}</Button>
+            <Button onClick={saveAsg} disabled={busy}>{busy ? "Menyimpan�?�" : "Simpan penugasan"}</Button>
           </>
         }
       >

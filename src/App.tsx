@@ -89,6 +89,12 @@ function Shell() {
   }, []);
 
   const isManager = user?.role === "SUPER_ADMIN" || user?.role === "HR" || user?.role === "PROJECT_MANAGER";
+  const canEmployeePortal = user?.role !== "SUPER_ADMIN";
+  const canManagementPortal = isManager;
+  useEffect(() => {
+    if (!user) return;
+    if (user.role === "SUPER_ADMIN") { setPortal("management"); if (route.startsWith("emp-")) navigate("mgmt-dashboard"); }
+  }, [user, route, navigate]);
   const routes = portal === "management" ? MGMT_ROUTES : EMPLOYEE_ROUTES;
   const active = routes.some((r) => r.id === route) ? route : routes[0].id;
   const activeRoute = routes.find((r) => r.id === active) ?? routes[0];
@@ -131,7 +137,7 @@ function Shell() {
 
   const NavItems = ({ onPick }: { onPick?: () => void }) => (
     <div className="space-y-4">
-      {isManager && (
+      {canEmployeePortal && canManagementPortal && (
         <div className={cn("px-3", collapsed && "px-2")}> 
           <div className="flex gap-1 rounded-lg bg-[#0D1D33] p-1 ring-1 ring-white/5">
             {(["employee", "management"] as const).map((p) => (
@@ -264,7 +270,7 @@ function Shell() {
       </div>
 
       {/* mobile bottom nav (employee) */}
-      {portal === "employee" && (
+      {portal === "employee" && canEmployeePortal && (
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5EAF1] bg-white/95 backdrop-blur lg:hidden">
           <div className="mx-auto grid max-w-lg grid-cols-5">
             {EMPLOYEE_ROUTES.map((r) => {
@@ -280,7 +286,7 @@ function Shell() {
           </div>
         </nav>
       )}
-      {portal === "employee" && <div className="h-16 lg:hidden" />}
+      {portal === "employee" && canEmployeePortal && <div className="h-16 lg:hidden" />}
 
       <Dialog open={pwdOpen || user.must_change_password} onClose={() => { if (!user.must_change_password) setPwdOpen(false); }}
         title={user.must_change_password ? "Wajib ganti password" : "Ganti password"}
