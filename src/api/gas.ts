@@ -41,14 +41,24 @@ export interface GasConfig {
   driveFolderId: string;
 }
 
+const DEFAULT_GAS_CONFIG: GasConfig = {
+  webAppUrl: "https://script.google.com/macros/s/AKfycbwbvByJcfSGEHB6cBDmdMPDPqNZS5BFuPcen9RdzisZF2uvVuek3Ay8L4ZBLUjYE2tf/exec",
+  apiKey: "attpro-2026-sync-key",
+  spreadsheetId: "1-pXRRxtwAkFeYtgIM7JRWxB6NApkkxvfUSKQH8_L3QU",
+  driveFolderId: "1rWaeqnSyyWmmQr_cct5K2wZvjWgl94rl",
+};
+
 export function loadGasConfig(): GasConfig {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
-    if (raw) return JSON.parse(raw) as GasConfig;
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<GasConfig>;
+      return { ...DEFAULT_GAS_CONFIG, ...parsed };
+    }
   } catch {
     /* ignore */
   }
-  return { webAppUrl: "", apiKey: "", spreadsheetId: "", driveFolderId: "" };
+  return { ...DEFAULT_GAS_CONFIG };
 }
 
 export function saveGasConfig(cfg: GasConfig) {

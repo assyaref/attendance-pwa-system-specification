@@ -19,10 +19,10 @@
  *  - AUDIT_LOG written for every mutating action and every rejection.
  */
 
-var SPREADSHEET_ID = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID') || '';
-var DRIVE_FOLDER_ID = PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID') || '';
-var API_KEY = PropertiesService.getScriptProperties().getProperty('API_KEY') || '';
-var BIOMETRIC_SECRET = PropertiesService.getScriptProperties().getProperty('BIOMETRIC_SECRET') || 'change-me-32-bytes';
+var SPREADSHEET_ID = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID') || '1-pXRRxtwAkFeYtgIM7JRWxB6NApkkxvfUSKQH8_L3QU';
+var DRIVE_FOLDER_ID = PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID') || '1rWaeqnSyyWmmQr_cct5K2wZvjWgl94rl';
+var API_KEY = PropertiesService.getScriptProperties().getProperty('API_KEY') || 'attpro-2026-sync-key';
+var BIOMETRIC_SECRET = PropertiesService.getScriptProperties().getProperty('BIOMETRIC_SECRET') || 'attpro-biometric-secret-2026-32b';
 var SESSION_TTL_HOURS = Number(PropertiesService.getScriptProperties().getProperty('SESSION_TTL_HOURS') || 8);
 
 var SCHEMA = {
@@ -69,7 +69,8 @@ function doGet(e) {
 function route(action, p, ctx) {
   var pub = {
     login: function () { return apiLogin(p); },
-    bootstrap: function () { return apiBootstrap(); }
+    bootstrap: function () { return apiBootstrap(); },
+    setup: function () { return setup(); }
   };
   if (pub[action]) return pub[action]();
   if (!ctx.user) throw new Error('Sesi tidak valid. Silakan login kembali.');
@@ -148,21 +149,22 @@ function setup() {
 }
 
 function seedSettings(sh) {
+  var ts = now();
   var rows = [
-    ['app.timezone','Asia/Jakarta','string','general','Timezone default'],
-    ['face.similarity_threshold','0.70','number','face','Ambang similarity 1:1'],
-    ['face.enrollment_samples','5','number','face','Jumlah sampel enrolment'],
-    ['face.liveness_challenges','3','number','face','Jumlah tantangan aktif'],
-    ['face.challenge_ttl_seconds','180','number','face','TTL nonce tantangan'],
-    ['face.allow_fallback_review','true','boolean','face','Skor marginal → review manual'],
-    ['gps.default_max_accuracy','45','number','gps','Akurasi maksimum default (m)'],
-    ['gps.risk_block_score','60','number','gps','Skor risiko lokasi untuk menolak'],
-    ['gps.allow_manual_fallback','true','boolean','gps','Izinkan pengajuan manual'],
-    ['attendance.rate_limit_per_minute','5','number','attendance','Rate limit verifikasi'],
-    ['attendance.offline_allowed','false','boolean','attendance','Absensi offline dilarang'],
-    ['biometric.retention_days','365','number','security','Retensi template & bukti'],
-    ['security.session_ttl_hours', String(SESSION_TTL_HOURS), 'number','security','TTL sesi'],
-    ['security.max_failed_login','5','number','security','Login gagal maksimum']
+    ['app.timezone','Asia/Jakarta','string','general','Timezone default', ts],
+    ['face.similarity_threshold','0.70','number','face','Ambang similarity 1:1', ts],
+    ['face.enrollment_samples','5','number','face','Jumlah sampel enrolment', ts],
+    ['face.liveness_challenges','3','number','face','Jumlah tantangan aktif', ts],
+    ['face.challenge_ttl_seconds','180','number','face','TTL nonce tantangan', ts],
+    ['face.allow_fallback_review','true','boolean','face','Skor marginal → review manual', ts],
+    ['gps.default_max_accuracy','45','number','gps','Akurasi maksimum default (m)', ts],
+    ['gps.risk_block_score','60','number','gps','Skor risiko lokasi untuk menolak', ts],
+    ['gps.allow_manual_fallback','true','boolean','gps','Izinkan pengajuan manual', ts],
+    ['attendance.rate_limit_per_minute','5','number','attendance','Rate limit verifikasi', ts],
+    ['attendance.offline_allowed','false','boolean','attendance','Absensi offline dilarang', ts],
+    ['biometric.retention_days','365','number','security','Retensi template & bukti', ts],
+    ['security.session_ttl_hours', String(SESSION_TTL_HOURS), 'number','security','TTL sesi', ts],
+    ['security.max_failed_login','5','number','security','Login gagal maksimum', ts]
   ];
   sh.getRange(2, 1, rows.length, 6).setValues(rows);
 }
