@@ -113,36 +113,31 @@ function EmployeeShell({ canSwitchToMgmt = false }: { canSwitchToMgmt?: boolean 
   })();
 
   return (
-    <div className="min-h-screen bg-[#EEF3F9] text-[#172033]">
-      <div className="mx-auto min-h-screen w-full max-w-[430px] bg-[#F7F9FC] shadow-[0_0_0_1px_rgba(20,43,74,0.04),0_10px_30px_rgba(20,43,74,0.08)]">
-        <header className="sticky top-0 z-40 bg-gradient-to-b from-[#1D4FD7] to-[#142B4A] text-white shadow-lg">
+    <div className="min-h-screen bg-[#FAFBFC] text-[#111827]">
+      <div className="mx-auto min-h-screen w-full max-w-[430px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06)]">
+        <header className="sticky top-0 z-40 bg-white border-b border-[#E5E7EB]">
           <div className="px-4 py-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[12px] font-medium text-[#BFDBFE]">{greet}, {employee.full_name.split(" ")[0]}</p>
-                <p className="mt-0.5 text-[11px] font-semibold text-[#93B9E1]">{user.role.replace("_", " ")}</p>
+                <p className="text-[12px] font-medium text-[#6B7280]">{greet}, {employee.full_name.split(" ")[0]}</p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#111827]">{user.role.replace("_", " ")}</p>
               </div>
-              <div className="flex items-center gap-2">
-                <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-[10px] font-semibold text-white hover:bg-white/20 transition-colors">
-                  ID
-                </button>
-                <button onClick={() => setMenuOpen((v) => !v)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/10 overflow-hidden">
-                  <img src={employee.profile_photo_ref ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(employee.full_name)}&background=2563eb&color=fff`} alt={employee.full_name} className="block h-full w-full rounded-full" />
-                </button>
-              </div>
+              <button onClick={() => setMenuOpen((v) => !v)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white overflow-hidden">
+                <img src={employee.profile_photo_ref ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(employee.full_name)}&background=2563eb&color=fff`} alt={employee.full_name} className="block h-full w-full rounded-full" />
+              </button>
             </div>
           </div>
-          <div className="border-t border-white/10 bg-gradient-to-t from-transparent to-[#142B4A]/30 px-4 py-3">
-            <p className="flex items-center gap-1 text-[11px] font-medium text-[#BFDBFE]">
-              <span className="flex h-3 w-3 items-center justify-center rounded bg-white/20"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18"/></svg></span>
+          <div className="border-t border-[#E5E7EB] px-4 py-3">
+            <p className="flex items-center gap-1 text-[11px] font-medium text-[#9CA3AF]">
+              <span className="flex h-3 w-3 items-center justify-center rounded bg-[#2563EB]/10 text-[#2563EB]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18"/></svg></span>
               {jakartaDate(new Date())}
             </p>
           </div>
         </header>
         {menuOpen && (
-          <div className="border-t border-[#EDF1F6] bg-white px-4 py-3">
-            <p className="text-sm font-semibold text-[#172033]">{employee.full_name}</p>
-            <p className="mt-0.5 text-[11px] text-[#64748B]">{user.role.replace("_", " ")} • {jakartaDate(new Date())}</p>
+          <div className="border-t border-[#E5E7EB] bg-white px-4 py-3">
+            <p className="text-sm font-semibold text-[#111827]">{employee.full_name}</p>
+            <p className="mt-0.5 text-[11px] text-[#6B7280]">{user.role.replace("_", " ")} • {jakartaDate(new Date())}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {canSwitchToMgmt && <Button variant="outline" size="sm" onClick={() => { window.location.hash = "#/mgmt-dashboard"; }}>Portal management</Button>}
               <Button variant="outline" size="sm" onClick={() => { setPwdOpen(true); setMenuOpen(false); }}>Ganti password</Button>
@@ -152,29 +147,24 @@ function EmployeeShell({ canSwitchToMgmt = false }: { canSwitchToMgmt?: boolean 
         )}
 
         <main className="px-4 pb-24 pt-4">
-          <div className="anim-fade-up" key={active}>{page}</div>
+          <div key={active}>{page}</div>
         </main>
 
-        <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 border-t border-[#E5EAF1] bg-white/96 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 border-t border-[#E5E7EB] bg-white" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
           <div className="grid grid-cols-5 px-2 py-2">
-            {EMPLOYEE_ROUTES.filter((r) => r.id !== "emp-face").map((r) => {
+            {EMPLOYEE_ROUTES.map((r) => {
               const Icon = r.icon; const on = active === r.id;
               return (
-                <button key={r.id} onClick={() => navigate(r.id)} className={cn("flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-medium transition-colors", on ? "text-[#2563EB]" : "text-[#7A8AA0]")}>
-                  <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg", on ? "bg-[#E8F1FF]" : "")}>
+                <button key={r.id} onClick={() => navigate(r.id)} className={cn("flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-medium transition-colors", on ? "text-[#2563EB]" : "text-[#9CA3AF]")}>
+                  <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg", on ? "bg-[#EFF6FF]" : "")}>
                     <Icon width={18} height={18} />
                   </div>
                   <span>{r.label}</span>
-                  {r.id === "emp-requests" && <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#DC4545] text-[10px] font-bold text-white">5</span>}
-                  {r.id === "emp-profile" && <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#DC4545] text-[10px] font-bold text-white">3</span>}
                 </button>
               );
             })}
           </div>
         </nav>
-        <button className="fixed bottom-[90px] left-1/2 -translate-x-1/2 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#142B4A] text-white shadow-lg ring-4 ring-[#142B4A]/20" aria-label="Tombol aksi">
-          <I.smiley width={26} height={26} />
-        </button>
       </div>
 
       <PasswordDialog open={pwdOpen || !!user.must_change_password} mustChange={!!user.must_change_password} onClose={() => setPwdOpen(false)} api={api} />
