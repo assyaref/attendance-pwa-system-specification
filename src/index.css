@@ -1,1 +1,70 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-brand-50: #eef4fb;
+  --color-brand-100: #dbe8f7;
+  --color-brand-200: #bfd6ef;
+  --color-brand-300: #93b9e1;
+  --color-brand-400: #5f95cc;
+  --color-brand-500: #2563eb;
+  --color-brand-600: #1f56c9;
+  --color-brand-700: #1a469f;
+  --color-brand-800: #183b7a;
+  --color-brand-900: #142b4a;
+  --color-brand-950: #0d1d33;
+  --color-surface: #ffffff;
+  --color-canvas: #f5f7fb;
+  --color-ink: #172033;
+  --color-muted: #64748b;
+  --color-line: #e5eaf1;
+  --color-success: #16a36a;
+  --color-warning: #e9a23b;
+  --color-danger: #dc4545;
+}
+
+:root {
+  color-scheme: light;
+  --brand: #142b4a;
+  --brand-2: #2563eb;
+  --accent: #38bdf8;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --border: #e5eaf1;
+  --text: #172033;
+  --text-muted: #64748b;
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; }
+::selection { background: #dbeafe; color: #142b4a; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* utility surfaces */
+.glass { background: rgba(255,255,255,0.82); backdrop-filter: blur(10px); }
+.card-shadow { box-shadow: 0 1px 2px rgba(20,43,74,0.04), 0 6px 16px rgba(20,43,74,0.03); }
+
+@keyframes fadeInUp { from { opacity:0; transform: translateY(6px);} to { opacity:1; transform: translateY(0);} }
+@keyframes fadeIn { from { opacity:0;} to { opacity:1;} }
+@keyframes slideInRight { from { opacity:0; transform: translateX(8px);} to { opacity:1; transform: translateX(0);} }
+.anim-fade-up { animation: fadeInUp .28s ease-out both; }
+.anim-fade { animation: fadeIn .2s ease-out both; }
+.anim-slide-right { animation: slideInRight .24s ease-out both; }

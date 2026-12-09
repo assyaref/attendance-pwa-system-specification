@@ -1,6 +1,6 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { DEMO_ACCOUNTS } from "@/lib/store";
-import { Badge, Button, Card, CardBody, Field, Input, Select } from "@/components/ui";
+import { Badge, Button, Field, Input } from "@/components/ui";
 import { useAuth } from "@/state/AuthContext";
 import { getApi } from "@/api";
 
@@ -25,99 +25,107 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4">
-      <div className="grid w-full max-w-4xl gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <div className="hidden flex-col justify-between rounded-3xl bg-white/5 p-6 text-white lg:flex">
-          <div>
-            <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-indigo-200">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500 text-white">AP</span>
-              Attendance Pro
+    <div className="flex min-h-screen bg-[#F5F7FB]">
+      <div className="hidden w-[48%] flex-col justify-between bg-[#142B4A] p-10 text-white lg:flex xl:p-14">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-lg shadow-blue-900/30">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>
             </div>
-            <h1 className="mt-6 text-3xl font-semibold leading-tight">
-              Multi-Project Face Verification &amp; GPS Geofencing Attendance
+            <div>
+              <p className="text-base font-bold tracking-[-0.01em]">Attendance Pro</p>
+              <p className="text-[11px] text-[#8FA6C2]">Enterprise Attendance Management</p>
+            </div>
+          </div>
+          <div className="mt-16 max-w-lg">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#7DD3FC]">Secure workforce attendance</p>
+            <h1 className="mt-4 text-4xl font-bold leading-[1.15] tracking-[-0.03em] text-white xl:text-[44px]">
+              Kehadiran tim, terverifikasi & terpercaya.
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Absensi 50 karyawan pada beberapa lokasi proyek dengan verifikasi wajah 1:1, geofence Haversine,
-              jam kerja fleksibel, dan audit trail lengkap.
+            <p className="mt-5 max-w-md text-sm leading-7 text-[#B7C9DD]">
+              Kelola absensi multi-proyek dengan verifikasi wajah 1:1, GPS geofencing per lokasi kerja, jam kerja fleksibel, dan audit trail lengkap dalam satu platform.
             </p>
           </div>
-          <ul className="space-y-2 text-xs text-slate-300">
-            <li>• Face template terenkripsi AES-256-GCM di vault backend</li>
-            <li>• Liveness aktif diikat nonce server (anti-replay)</li>
-            <li>• Geofence + batas akurasi GPS per lokasi kerja</li>
-            <li>• Timestamp server, LockService, RBAC 4 peran</li>
-            <li>• Kepatuhan UU No. 27 Tahun 2022 (data pribadi)</li>
-          </ul>
+          <div className="mt-10 grid max-w-md grid-cols-2 gap-3">
+            {[
+              { t: "Face Verification", d: "Pencocokan 1:1 + liveness" },
+              { t: "GPS Geofencing", d: "Radius per lokasi proyek" },
+              { t: "Flexible Hours", d: "Kebijakan jam kerja adaptif" },
+              { t: "Audit Trail", d: "Jejak aksi lengkap & aman" },
+            ].map((f) => (
+              <div key={f.t} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                <p className="text-sm font-semibold text-white">{f.t}</p>
+                <p className="mt-1 text-[11px] text-[#9AB0C9]">{f.d}</p>
+              </div>
+            ))}
+          </div>
         </div>
+        <p className="text-[11px] text-[#7F97B3]">© 2026 Attendance Pro. Data pribadi diproses sesuai UU No. 27 Tahun 2022.</p>
+      </div>
 
-        <Card className="border-white/10">
-          <CardBody className="space-y-4 p-5 sm:p-6">
-            <div className="lg:hidden">
-              <h1 className="text-lg font-semibold text-slate-900">Attendance Pro</h1>
-              <p className="text-xs text-slate-500">Face verification & GPS geofencing attendance</p>
+      <div className="flex min-w-0 flex-1 items-center justify-center p-5 sm:p-8">
+        <div className="w-full max-w-[440px]">
+          <div className="mb-8 lg:hidden">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#142B4A] text-white">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>
+              </div>
+              <div>
+                <p className="text-base font-bold text-[#172033]">Attendance Pro</p>
+                <p className="text-[11px] text-[#64748B]">Enterprise Attendance</p>
+              </div>
             </div>
-            <form onSubmit={submit} className="space-y-3">
+          </div>
+
+          <div className="rounded-2xl border border-[#E5EAF1] bg-white p-6 shadow-[0_1px_2px_rgba(20,43,74,0.04),0_12px_32px_rgba(20,43,74,0.04)] sm:p-8">
+            <div>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#2563EB]">Selamat datang</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#172033]">Masuk ke akun Anda</h2>
+              <p className="mt-2 text-sm text-[#64748B]">Gunakan kredensial yang diberikan administrator.</p>
+            </div>
+
+            <form onSubmit={submit} className="mt-6 space-y-4">
               <Field label="Username / email">
-                <Input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} placeholder="admin" autoComplete="username" />
+                <Input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} placeholder="nama pengguna" autoComplete="username" className="h-11" />
               </Field>
               <Field label="Password">
-                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
+                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Masukkan password" autoComplete="current-password" className="h-11" />
               </Field>
-              {error && <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
-              <Button type="submit" className="w-full" size="lg" disabled={busy || !username || !password}>
-                {busy ? "Memverifikasi…" : "Masuk"}
+              {error && <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-xs text-[#B91C1C]">{error}</div>}
+              <Button type="submit" className="h-11 w-full" disabled={busy || !username || !password}>
+                {busy ? "Memverifikasi..." : "Masuk"}
               </Button>
             </form>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Akun demo (klik untuk mengisi)</p>
+            <div className="mt-6 border-t border-[#EEF2F6] pt-5">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">Akun demo</p>
+                <span className="text-[11px] text-[#94A3B8]">Klik untuk mengisi</span>
+              </div>
               <div className="space-y-1.5">
                 {DEMO_ACCOUNTS.map((a) => (
-                  <button
-                    key={a.username}
-                    onClick={() => {
-                      setUsername(a.username);
-                      setPassword(a.password);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-left text-xs hover:bg-indigo-50"
-                  >
-                    <span className="font-mono">{a.username}</span>
+                  <button key={a.username} type="button"
+                    onClick={() => { setUsername(a.username); setPassword(a.password); }}
+                    className="flex w-full items-center justify-between rounded-lg border border-[#EDF2F7] bg-[#FAFBFC] px-3 py-2 text-left text-xs transition-colors hover:border-[#BFDBFE] hover:bg-[#F8FAFF]">
+                    <span className="font-medium text-[#172033]">{a.username}</span>
                     <span className="flex items-center gap-2">
-                      <span className="text-slate-400">{a.password}</span>
-                      <Badge tone={a.role === "SUPER_ADMIN" ? "red" : a.role === "HR" ? "violet" : a.role === "PROJECT_MANAGER" ? "blue" : "green"}>
-                        {a.role}
-                      </Badge>
+                      <span className="hidden font-mono text-[10px] text-[#94A3B8] sm:inline">{a.password}</span>
+                      <Badge tone={a.role === "SUPER_ADMIN" ? "red" : a.role === "HR" ? "violet" : a.role === "PROJECT_MANAGER" ? "blue" : "green"}>{a.role}</Badge>
                     </span>
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">
-                Karyawan lain login dengan <code>emp.emp0001</code> … password awal <code>Pro@2026</code> (wajib diganti saat login pertama).
-              </p>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>
-                Backend: <Badge tone={backendMode === "GAS" ? "green" : "amber"}>{backendMode}</Badge>
-              </span>
-              <Select
-                className="h-8 max-w-[140px] py-0 text-[11px]"
-                value=""
-                onChange={() => undefined}
-                aria-label="timezone"
-              >
-                <option value="">Asia/Jakarta (UTC+7)</option>
-              </Select>
+            <div className="mt-5 flex items-center justify-between rounded-lg bg-[#F8FAFC] px-3 py-2.5 text-[11px] text-[#64748B]">
+              <span>Backend</span>
+              <Badge tone={backendMode === "GAS" ? "green" : "amber"}>{backendMode === "GAS" ? "Google Apps Script" : "Local Engine"}</Badge>
             </div>
-            <p className="text-[10px] leading-relaxed text-slate-400">
-              Absensi offline tidak disahkan. Password di-hash PBKDF2-SHA256 (60k iterasi) dengan salt unik per pengguna.
-              Percobaan login gagal dibatasi dan akun terkunci sementara.
-            </p>
-            <p className="text-[10px] text-slate-400">
-              Backend aktif: {getApi().reason}
-            </p>
-          </CardBody>
-        </Card>
+            <p className="mt-3 text-[10px] leading-relaxed text-[#94A3B8]">{getApi().reason}</p>
+          </div>
+
+          <p className="mt-5 text-center text-[11px] text-[#94A3B8]">Absensi offline tidak disahkan. Timestamp diverifikasi server.</p>
+        </div>
       </div>
     </div>
   );

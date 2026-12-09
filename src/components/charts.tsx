@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+﻿import { useMemo } from "react";
 
 /* Lightweight dependency-free SVG charts (works offline, no bundle bloat) */
 
@@ -7,7 +7,7 @@ export interface SeriesPoint {
   value: number;
 }
 
-export function BarChart({ data, height = 180, tone = "#4f46e5", suffix = "" }: { data: SeriesPoint[]; height?: number; tone?: string; suffix?: string }) {
+export function BarChart({ data, height = 180, tone = "#2563EB", suffix = "" }: { data: SeriesPoint[]; height?: number; tone?: string; suffix?: string }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <div className="w-full overflow-x-auto">
@@ -30,7 +30,7 @@ export function BarChart({ data, height = 180, tone = "#4f46e5", suffix = "" }: 
   );
 }
 
-export function AreaChart({ data, height = 170, tone = "#0ea5e9" }: { data: SeriesPoint[]; height?: number; tone?: string }) {
+export function AreaChart({ data, height = 170, tone = "#38BDF8" }: { data: SeriesPoint[]; height?: number; tone?: string }) {
   const { path, area, max } = useMemo(() => {
     const max = Math.max(1, ...data.map((d) => d.value));
     const w = Math.max(320, data.length * 42);
@@ -56,7 +56,7 @@ export function AreaChart({ data, height = 170, tone = "#0ea5e9" }: { data: Seri
         <path d={area} fill="url(#areaGrad)" />
         <path d={path} fill="none" stroke={tone} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {data.map((d, i) => (
-          <text key={d.label + i} x={((i / Math.max(1, data.length - 1)) * (w - 20)) + 10} y={height - 6} textAnchor="middle" fontSize="9" fill="#64748b">
+          <text key={d.label + i} x={((i / Math.max(1, data.length - 1)) * (w - 20)) + 10} y={height - 6} textAnchor="middle" fontSize="9" fill="#64748B">
             {d.label}
           </text>
         ))}
@@ -66,7 +66,7 @@ export function AreaChart({ data, height = 170, tone = "#0ea5e9" }: { data: Seri
   );
 }
 
-const DONUT_COLORS = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#0ea5e9", "#a855f7", "#64748b"];
+const DONUT_COLORS = ["#2563EB", "#16A36A", "#E9A23B", "#DC4545", "#38BDF8", "#7C5CDB", "#64748B"];
 
 export function DonutChart({ data, size = 150, thickness = 18, center }: { data: SeriesPoint[]; size?: number; thickness?: number; center?: string }) {
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
@@ -97,10 +97,10 @@ export function DonutChart({ data, size = 150, thickness = 18, center }: { data:
             return el;
           })}
         </g>
-        <text x="50%" y="49%" textAnchor="middle" fontSize="20" fontWeight="600" fill="#0f172a">
+        <text x="50%" y="49%" textAnchor="middle" fontSize="20" fontWeight="600" fill="#172033">
           {center ?? total}
         </text>
-        <text x="50%" y="62%" textAnchor="middle" fontSize="9" fill="#64748b">
+        <text x="50%" y="62%" textAnchor="middle" fontSize="9" fill="#64748B">
           TOTAL
         </text>
       </svg>
@@ -117,7 +117,7 @@ export function DonutChart({ data, size = 150, thickness = 18, center }: { data:
   );
 }
 
-export function HBar({ items, tone = "#4f46e5" }: { items: SeriesPoint[]; tone?: string }) {
+export function HBar({ items, tone = "#2563EB" }: { items: SeriesPoint[]; tone?: string }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
     <ul className="space-y-2">
@@ -135,3 +135,4 @@ export function HBar({ items, tone = "#4f46e5" }: { items: SeriesPoint[]; tone?:
     </ul>
   );
 }
+
