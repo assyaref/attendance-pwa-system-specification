@@ -72,7 +72,8 @@ function route(action, p, ctx) {
     bootstrap: function () { return apiBootstrap(); },
     setup: function () { return setup(); },
     seedFirstAdmin: function () { return seedFirstAdmin(p.username, p.password, p.fullName, p.email); },
-    upsertAdmin: function () { return upsertAdmin(p.username, p.password, p.fullName, p.email); }
+    upsertAdmin: function () { return upsertAdmin(p.username, p.password, p.fullName, p.email); },
+    seedDemoData: function () { return seedDemoData(); }
   };
   if (pub[action]) return pub[action]();
   if (!ctx.user) throw new Error('Sesi tidak valid. Silakan login kembali.');
@@ -467,6 +468,86 @@ function upsertAdmin(username, password, fullName, email) {
     return 'UPDATED:' + existing.user_id;
   }
   return seedFirstAdmin(uname, password, fullName || uname, email || (uname + '@local.dev'));
+}
+
+function seedDemoData() {
+  var ts = now();
+  var today = todayJakarta();
+  function ensureDept(id, code, name) {
+    if (getRow('DEPARTMENTS', id)) return;
+    saveRow('DEPARTMENTS', 'department_id', { department_id:id, code:code, name:name, head_employee_id:'', created_at:ts });
+  }
+  ensureDept('DEP-MGT','MGT','Management');
+  ensureDept('DEP-HR','HR','Human Resources');
+  ensureDept('DEP-ENG','ENG','Engineering');
+  ensureDept('DEP-OPS','OPS','Operasional');
+  ensureDept('DEP-FIN','FIN','Finance');
+
+  var policy = getRow('WORK_POLICIES', 'POL-GLOBAL');
+  if (!policy) saveRow('WORK_POLICIES','policy_id',{
+    policy_id:'POL-GLOBAL', name:'Default Flexible 8h/day', scope:'GLOBAL', scope_ref:'', target_daily_hours:8, target_weekly_hours:40,
+    min_working_hours:6, max_working_hours:12, break_duration:60, flexible_start_time:'06:00', flexible_end_time:'10:00',
+    overtime_threshold_minutes:480, overtime_multiplier:1.5, overtime_requires_approval:true, working_days:[1,2,3,4,5],
+    auto_absent_after_minutes:'', grace_minutes:15, active:true, created_at:ts, updated_at:ts
+  });
+
+  function ensureProject(p) { if (!getRow('PROJECTS', p.project_id)) saveRow('PROJECTS','project_id',p); }
+  ensureProject({ project_id:'PRJ-001', project_code:'JKT-HQ', project_name:'Jakarta Head Office', client:'Internal', manager_employee_id:'', address:'Jl. Jend. Sudirman, Jakarta', latitude:-6.2253, longitude:106.8095, geofence_radius_m:150, max_gps_accuracy_m:45, start_date:today, end_date:'', status:'ACTIVE', description:'Proyek demo kantor pusat', work_policy_id:'', allow_multiple_active_assignments:true, created_at:ts, updated_at:ts });
+  ensureProject({ project_id:'PRJ-002', project_code:'CKG-SITE', project_name:'Cikarang Site Project', client:'PT Demo Client', manager_employee_id:'', address:'Kawasan Industri Cikarang', latitude:-6.2905, longitude:107.1488, geofence_radius_m:200, max_gps_accuracy_m:50, start_date:today, end_date:'', status:'ACTIVE', description:'Proyek demo site', work_policy_id:'', allow_multiple_active_assignments:false, created_at:ts, updated_at:ts });
+
+  function ensureLoc(l){ if(!getRow('PROJECT_LOCATIONS',l.location_id)) saveRow('PROJECT_LOCATIONS','location_id',l); }
+  ensureLoc({ location_id:'LOC-001', project_id:'PRJ-001', code:'HQ-MAIN', name:'HQ Main Gate', address:'Sudirman Jakarta', latitude:-6.2253, longitude:106.8095, geofence_radius_m:150, max_gps_accuracy_m:45, active:true, created_at:ts, updated_at:ts });
+  ensureLoc({ location_id:'LOC-002', project_id:'PRJ-002', code:'CKG-GATE', name:'Cikarang Gate A', address:'Cikarang', latitude:-6.2905, longitude:107.1488, geofence_radius_m:200, max_gps_accuracy_m:50, active:true, created_at:ts, updated_at:ts });
+
+  function ensureUser(empId, userId, username, fullName, email, role, deptId, jobTitle, password) {
+    var users = allRows('USERS');
+    var exists = null;
+    for (var i=0;i<users.length;i++) if (String(users[i].username).toLowerCase()===username.toLowerCase()) { exists = users[i]; break; }
+    if (!exists) {
+      var emp = getRow('EMPLOYEES', empId) || {
+        employee_id:empId, employee_code:username.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12), full_name:fullName, email:email, phone:'', department_id:deptId, job_title:jobTitle,
+        join_date:today, employment_status:'PERMANENT', active:true, face_enrolled:false, face_enrolled_at:'', face_template_ref:'', biometric_consent:false, biometric_consent_at:'',
+        face_threshold_override:'', policy_override_id:'', profile_photo_ref:'', created_at:ts, updated_at:ts
+      };
+      saveRow('EMPLOYEES','employee_id',emp);
+      var salt = Utilities.getUuid();
+      saveRow('USERS','user_id',{ user_id:userId, employee_id:empId, email:email, username:username.toLowerCase(), role:role, password_hash:hashPassword(password,salt), password_salt:salt, password_algo:'SHA256-ITER-10000', must_change_password:false, active:true, failed_attempts:0, locked_until:'', last_login_at:'', created_at:ts, updated_at:ts });
+    } else {
+      // ensure active + known password for demo account
+      var salt2 = Utilities.getUuid();
+      exists.password_hash = hashPassword(password, salt2); exists.password_salt = salt2; exists.password_algo='SHA256-ITER-10000';
+      exists.active=true; exists.failed_attempts=0; exists.locked_until=''; exists.must_change_password=false; exists.role=role; exists.updated_at=ts;
+      saveRow('USERS','user_id',exists);
+      var emp2 = getRow('EMPLOYEES', exists.employee_id);
+      if (emp2) { emp2.full_name = fullName; emp2.email = email; emp2.department_id = deptId; emp2.job_title = jobTitle; emp2.active=true; emp2.updated_at=ts; saveRow('EMPLOYEES','employee_id',emp2); }
+    }
+  }
+
+  ensureUser('EMP-DEMO-ADMIN','USR-DEMO-ADMIN','admin','Admin Demo','admin@company.co.id','SUPER_ADMIN','DEP-MGT','Super Admin','Admin#2026');
+  ensureUser('EMP-DEMO-HR','USR-DEMO-HR','hr.maya','Maya HR','hr.maya@company.co.id','HR','DEP-HR','HR Manager','Hr#2026');
+  ensureUser('EMP-DEMO-PM','USR-DEMO-PM','pm.bayu','Bayu Project Manager','pm.bayu@company.co.id','PROJECT_MANAGER','DEP-ENG','Project Manager','Pm#2026');
+  ensureUser('EMP-DEMO-EMP','USR-DEMO-EMP','emp.andi','Andi Karyawan','emp.andi@company.co.id','EMPLOYEE','DEP-OPS','Staff Operasional','Emp#2026');
+
+  function ensureAssignment(id, empId, projectId, locId, role) {
+    if (getRow('EMPLOYEE_ASSIGNMENTS', id)) return;
+    saveRow('EMPLOYEE_ASSIGNMENTS','assignment_id',{ assignment_id:id, employee_id:empId, project_id:projectId, location_id:locId, role_in_project:role, start_date:today, end_date:'', status:'ACTIVE', granted_by:'SYSTEM', created_at:ts, updated_at:ts });
+  }
+  ensureAssignment('ASG-DEMO-001','EMP-DEMO-ADMIN','PRJ-001','LOC-001','Super Admin');
+  ensureAssignment('ASG-DEMO-002','EMP-DEMO-HR','PRJ-001','LOC-001','HR Manager');
+  ensureAssignment('ASG-DEMO-003','EMP-DEMO-PM','PRJ-002','LOC-002','Project Manager');
+  ensureAssignment('ASG-DEMO-004','EMP-DEMO-EMP','PRJ-002','LOC-002','Staff Operasional');
+
+  // map project managers
+  var p1 = getRow('PROJECTS','PRJ-001'); if (p1 && !p1.manager_employee_id) { p1.manager_employee_id='EMP-DEMO-ADMIN'; saveRow('PROJECTS','project_id',p1); }
+  var p2 = getRow('PROJECTS','PRJ-002'); if (p2 && !p2.manager_employee_id) { p2.manager_employee_id='EMP-DEMO-PM'; saveRow('PROJECTS','project_id',p2); }
+
+  // holidays (idempotent by id)
+  function ensureHoliday(id,date,name,type){ if(!getRow('HOLIDAYS',id)) saveRow('HOLIDAYS','holiday_id',{ holiday_id:id, date:date, name:name, type:type, recurring:false, project_id:'' }); }
+  var y = today.slice(0,4);
+  ensureHoliday('HOL-DEMO-1', y+'-01-01','Tahun Baru','NATIONAL');
+  ensureHoliday('HOL-DEMO-2', y+'-08-17','Hari Kemerdekaan RI','NATIONAL');
+
+  return 'SEEDED_DEMO_OK';
 }
 
 function deleteEmployee(id) {
