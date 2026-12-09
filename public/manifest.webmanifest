@@ -1,0 +1,40 @@
+{
+  "id": "/",
+  "name": "Attendance Pro — Face & Geofence Attendance",
+  "short_name": "Attendance Pro",
+  "description": "Absensi multi-proyek dengan verifikasi wajah 1:1, GPS geofencing per lokasi kerja, jam kerja fleksibel, dan audit trail.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Check-in", "short_name": "Check-in", "url": "/#/emp-home" },
+    { "name": "Riwayat absensi", "short_name": "Riwayat", "url": "/#/emp-history" },
+    { "name": "Dashboard management", "short_name": "Dashboard", "url": "/#/mgmt-dashboard" }
+  ]
+}
