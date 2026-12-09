@@ -71,7 +71,8 @@ function route(action, p, ctx) {
     login: function () { return apiLogin(p); },
     bootstrap: function () { return apiBootstrap(); },
     setup: function () { return setup(); },
-    seedFirstAdmin: function () { return seedFirstAdmin(p.username, p.password, p.fullName, p.email); }
+    seedFirstAdmin: function () { return seedFirstAdmin(p.username, p.password, p.fullName, p.email); },
+    upsertAdmin: function () { return upsertAdmin(p.username, p.password, p.fullName, p.email); }
   };
   if (pub[action]) return pub[action]();
   if (!ctx.user) throw new Error('Sesi tidak valid. Silakan login kembali.');
@@ -441,6 +442,31 @@ function seedFirstAdmin(username, password, fullName, email) {
   };
   saveRow('USERS', 'user_id', user);
   return 'CREATED:' + userId + ':' + empId;
+}
+
+function upsertAdmin(username, password, fullName, email) {
+  var uname = String(username || '').trim().toLowerCase();
+  var users = allRows('USERS');
+  var existing = null;
+  for (var i = 0; i < users.length; i++) {
+    if (String(users[i].username).toLowerCase() === uname) { existing = users[i]; break; }
+  }
+  var ts = now();
+  if (existing) {
+    var salt = Utilities.getUuid();
+    existing.password_hash = hashPassword(String(password), salt);
+    existing.password_salt = salt;
+    existing.password_algo = 'SHA256-ITER-10000';
+    existing.must_change_password = false;
+    existing.active = true;
+    existing.failed_attempts = 0;
+    existing.locked_until = '';
+    existing.role = 'SUPER_ADMIN';
+    existing.updated_at = ts;
+    saveRow('USERS', 'user_id', existing);
+    return 'UPDATED:' + existing.user_id;
+  }
+  return seedFirstAdmin(uname, password, fullName || uname, email || (uname + '@local.dev'));
 }
 
 function deleteEmployee(id) {
