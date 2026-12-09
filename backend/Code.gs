@@ -70,7 +70,8 @@ function route(action, p, ctx) {
   var pub = {
     login: function () { return apiLogin(p); },
     bootstrap: function () { return apiBootstrap(); },
-    setup: function () { return setup(); }
+    setup: function () { return setup(); },
+    seedFirstAdmin: function () { return seedFirstAdmin(p.username, p.password, p.fullName, p.email); }
   };
   if (pub[action]) return pub[action]();
   if (!ctx.user) throw new Error('Sesi tidak valid. Silakan login kembali.');
@@ -248,7 +249,7 @@ function auditFromRecord(record, entity, action) {
 /* ------------------------------- crypto utils ----------------------------- */
 
 function sha256hex(str) {
-  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.newBlob(str).getBytes(), Utilities.Charset.UTF_8);
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, str, Utilities.Charset.UTF_8);
   return bytesToHex(bytes);
 }
 
@@ -262,8 +263,7 @@ function xorKeystream(secret, salt, data) {
   var out = [], counter = 0, block = [];
   for (var i = 0; i < data.length; i++) {
     if (i % 32 === 0) {
-      block = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
-        Utilities.newBlob(secret + '|' + salt + '|' + counter).getBytes(), Utilities.Charset.UTF_8);
+      block = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, secret + '|' + salt + '|' + counter, Utilities.Charset.UTF_8);
       counter++;
     }
     out.push((data[i] ^ block[i % 32]) & 0xff);
@@ -409,6 +409,38 @@ function saveEmployee(e, initialPassword) {
     saveRow('EMPLOYEES', 'employee_id', e);
   }
   return e;
+}
+
+function seedFirstAdmin(username, password, fullName, email) {
+  var uname = String(username || '').trim().toLowerCase();
+  var users = allRows('USERS');
+  for (var i = 0; i < users.length; i++) {
+    if (String(users[i].username).toLowerCase() === uname) {
+      return 'EXISTS:' + users[i].user_id;
+    }
+  }
+  var empId = newId('EMPLOYEES');
+  var userId = newId('USERS');
+  var ts = now();
+  var emp = {
+    employee_id: empId, employee_code: uname.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'ADMIN001',
+    full_name: fullName || uname, email: email || (uname + '@local.dev'), phone: '',
+    department_id: '', job_title: 'Administrator', join_date: ts.slice(0, 10),
+    employment_status: 'PERMANENT', active: true, face_enrolled: false, face_enrolled_at: '',
+    face_template_ref: '', biometric_consent: false, biometric_consent_at: '',
+    face_threshold_override: '', policy_override_id: '', profile_photo_ref: '',
+    created_at: ts, updated_at: ts
+  };
+  saveRow('EMPLOYEES', 'employee_id', emp);
+  var salt = Utilities.getUuid();
+  var user = {
+    user_id: userId, employee_id: empId, email: emp.email, username: uname, role: 'SUPER_ADMIN',
+    password_hash: hashPassword(String(password), salt), password_salt: salt,
+    password_algo: 'SHA256-ITER-10000', must_change_password: false, active: true,
+    failed_attempts: 0, locked_until: '', last_login_at: '', created_at: ts, updated_at: ts
+  };
+  saveRow('USERS', 'user_id', user);
+  return 'CREATED:' + userId + ':' + empId;
 }
 
 function deleteEmployee(id) {
