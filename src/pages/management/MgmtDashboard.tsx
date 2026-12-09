@@ -44,11 +44,7 @@ export function MgmtDashboard({ onNavigate }: { onNavigate: (route: string) => v
     const from = jakartaDate().slice(0, 8) + "01";
     return listDates(from, jakartaDate()).map((d) => ({ label: d.slice(8), value: monthRows.filter((r) => r.attendance_date === d && r.attendance_status === "PRESENT").length }));
   }, [monthRows]);
-  const weekly = useMemo(() => {
-    const buckets = new Map<string, number>();
-    monthRows.filter((r) => r.attendance_status === "PRESENT").forEach((r) => { const d = new Date(r.attendance_date + "T00:00:00Z"); const key = `W${Math.ceil((d.getUTCDate() + 6 - d.getUTCDay()) / 7)}`; buckets.set(key, (buckets.get(key) ?? 0) + 1); });
-    return Array.from(buckets.entries()).sort().map(([label, value]) => ({ label, value }));
-  }, [monthRows]);
+
   const monthly = useMemo(() => {
     const buckets = new Map<string, number>();
     monthRows.forEach((r) => { const m = monthOf(r.attendance_date); buckets.set(m, (buckets.get(m) ?? 0) + (r.attendance_status === "PRESENT" ? 1 : 0)); });

@@ -32,4 +32,11 @@ export const I = {
   check: (p: P) => <svg {...base} {...p}><path d="M20 6 9 17l-5-5"/></svg>,
   x: (p: P) => <svg {...base} {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>,
   key: (p: P) => <svg {...base} {...p}><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>,
+  bus: (p: P) => <svg {...base} {...p}><rect x="2" y="7" width="20" height="12" rx="2" ry="2"/><path d="M2 17h20"/><path d="M7 17v.01"/><path d="M17 17v.01"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg>,
+  cup: (p: P) => <svg {...base} {...p}><path d="M17 7h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2"/><path d="M7 11V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6"/><path d="M9 11h6"/></svg>,
+  fileCheck: (p: P) => <svg {...base} {...p}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 13l3 3 5-5"/></svg>,
+  id: (p: P) => <svg {...base} {...p}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><path d="M3 10h18"/><circle cx="8" cy="8" r="1"/><rect x="12" y="7" width="6" height="6" rx="1"/></svg>,
+  grid: (p: P) => <svg {...base} {...p}><rect width="7" height="7" x="3" y="3" rx="1" ry="1"/><rect width="7" height="7" x="14" y="3" rx="1" ry="1"/><rect width="7" height="7" x="3" y="14" rx="1" ry="1"/><rect width="7" height="7" x="14" y="14" rx="1" ry="1"/></svg>,
+  smiley: (p: P) => <svg {...base} {...p}><circle cx="12" cy="12" r="10"/><path d="M9 9h.01"/><path d="M15 9h.01"/><path d="M9 15c.5 1 1.5 1 2 1s1.5 0 2-1"/><path d="M12 10v.01"/></svg>,
+  locationPin: (p: P) => <svg {...base} {...p}><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>,
 };
