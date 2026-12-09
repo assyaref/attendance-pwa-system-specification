@@ -10,6 +10,8 @@ export interface BackendInfo {
   reason: string;
 }
 
+let cached: { key: string; info: BackendInfo } | null = null;
+
 /**
  * Adapter selection: if a Google Apps Script Web App URL has been configured
  * (System > Backend Configuration) every request goes to Sheets/Drive; else the
@@ -17,10 +19,14 @@ export interface BackendInfo {
  */
 export function getApi(): BackendInfo {
   const cfg = loadGasConfig();
-  if (cfg.webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//.test(cfg.webAppUrl)) {
-    return { mode: "GAS", adapter: new GasApi(cfg), reason: "Google Apps Script Web App" };
-  }
-  return { mode: "LOCAL", adapter: engine, reason: "Local transactional engine (backend Web App belum dikonfigurasi)" };
+  const key = JSON.stringify([cfg.webAppUrl, cfg.apiKey, cfg.spreadsheetId, cfg.driveFolderId]);
+  if (cached && cached.key === key) return cached.info;
+  const info: BackendInfo =
+    cfg.webAppUrl && /^https:\/\/script\.google\.com\/macros\/s\//.test(cfg.webAppUrl)
+      ? { mode: "GAS", adapter: new GasApi(cfg), reason: "Google Apps Script Web App" }
+      : { mode: "LOCAL", adapter: engine, reason: "Local transactional engine (backend Web App belum dikonfigurasi)" };
+  cached = { key, info };
+  return info;
 }
 
 export function isBackendConfigured(): boolean {

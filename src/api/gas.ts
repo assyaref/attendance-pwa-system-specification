@@ -79,30 +79,55 @@ export class GasApi implements ApiAdapter {
 
   constructor(private cfg: GasConfig) {}
 
+  private inflight = new Map<string, Promise<unknown>>();
+
   private async call<T>(action: string, payload?: unknown): Promise<T> {
     if (!this.cfg.webAppUrl) throw new Error("URL Web App Google Apps Script belum dikonfigurasi.");
-    const res = await fetch(this.cfg.webAppUrl, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action,
-        payload: payload ?? {},
-        token: token(),
-        apiKey: this.cfg.apiKey,
-        spreadsheetId: this.cfg.spreadsheetId,
-        driveFolderId: this.cfg.driveFolderId,
-      }),
-      redirect: "follow",
-    });
-    const text = await res.text();
-    let json: { ok?: boolean; data?: T; error?: string };
+    const key = `${action}:${JSON.stringify(payload ?? {})}:${token() ?? ""}`;
+    const existing = this.inflight.get(key) as Promise<T> | undefined;
+    if (existing) return existing;
+
+    const run = (async (): Promise<T> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const res = await fetch(this.cfg.webAppUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action,
+            payload: payload ?? {},
+            token: token(),
+            apiKey: this.cfg.apiKey,
+            spreadsheetId: this.cfg.spreadsheetId,
+            driveFolderId: this.cfg.driveFolderId,
+          }),
+          redirect: "follow",
+          signal: controller.signal,
+        });
+        const text = await res.text();
+        let json: { ok?: boolean; data?: T; error?: string };
+        try {
+          json = JSON.parse(text) as { ok?: boolean; data?: T; error?: string };
+        } catch {
+          throw new Error(`Respons backend tidak valid: ${text.slice(0, 200)}`);
+        }
+        if (!json.ok) throw new Error(json.error ?? "Backend menolak permintaan.");
+        return json.data as T;
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") throw new Error("Permintaan ke backend timeout.");
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+
+    this.inflight.set(key, run as Promise<unknown>);
     try {
-      json = JSON.parse(text) as { ok?: boolean; data?: T; error?: string };
-    } catch {
-      throw new Error(`Respons backend tidak valid: ${text.slice(0, 200)}`);
+      return await run;
+    } finally {
+      this.inflight.delete(key);
     }
-    if (!json.ok) throw new Error(json.error ?? "Backend menolak permintaan.");
-    return json.data as T;
   }
 
   async login(username: string, password: string): Promise<LoginResult> {

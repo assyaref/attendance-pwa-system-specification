@@ -32,9 +32,9 @@ export function MgmtDashboard({ onNavigate }: { onNavigate: (route: string) => v
   }, [load]);
 
   // Polling-based monitoring (not a real-time push stream — labelled honestly)
-  useInterval(() => void refreshLive(), 15000);
+  useInterval(() => void refreshLive({ silent: true }), 30000);
   useEffect(() => {
-    void refreshLive();
+    void refreshLive({ silent: true });
   }, [refreshLive]);
 
   const history = useCallback(async () => {

@@ -21,28 +21,25 @@ export function EmployeePortal({ onNavigate }: { onNavigate: (route: string) => 
 
   const load = useCallback(async () => {
     if (!employee) return;
-    try {
-      const rows = await api.listAttendance({ employee_id: employee.employee_id, from: jakartaDate().slice(0, 8) + "01", to: jakartaDate() });
+    const [rowsRes, faceRes] = await Promise.allSettled([
+      api.listAttendance({ employee_id: employee.employee_id, from: jakartaDate().slice(0, 8) + "01", to: jakartaDate() }),
+      api.getFaceStatus(employee.employee_id),
+    ]);
+    if (rowsRes.status === "fulfilled") {
+      const rows = rowsRes.value;
       setMonth(rows);
       const t = rows.find((r) => r.attendance_date === jakartaDate());
       setToday(t ?? null);
       setBreakId(null);
-    } catch (e) {
-      pushToast({ kind: "error", title: "Gagal memuat absensi", detail: (e as Error).message });
+    } else {
+      pushToast({ kind: "error", title: "Gagal memuat absensi", detail: (rowsRes.reason as Error)?.message ?? String(rowsRes.reason) });
     }
-    try {
-      const fs = await api.getFaceStatus(employee.employee_id);
-      setFaceStatus(fs);
-    } catch {
-      setFaceStatus(null);
-    }
+    if (faceRes.status === "fulfilled") setFaceStatus(faceRes.value);
   }, [api, employee, pushToast]);
 
   useEffect(() => {
     void load();
-    void refreshAttendance();
-    void refreshLive();
-  }, [load, refreshAttendance, refreshLive]);
+  }, [load]);
 
   useEffect(() => {
     const id = setInterval(() => setClock(new Date()), 1000);

@@ -6,7 +6,7 @@
  *    from cache; if offline the request fails and the app blocks the transaction.
  *  - Navigation fallback: /offline.html
  */
-const VERSION = "attendance-pro-v1";
+const VERSION = "attendance-pro-v2";
 const SHELL_CACHE = `${VERSION}-shell`;
 const MODEL_CACHE = `${VERSION}-models`;
 const OFFLINE_URL = "/offline.html";

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getApi } from "@/api";
 import type {
   AssignmentResolution,
@@ -37,9 +37,9 @@ interface AppState {
   toast: Toast[];
   pushToast: (t: Omit<Toast, "id">) => void;
   dismissToast: (id: string) => void;
-  refreshCore: () => Promise<void>;
-  refreshAttendance: () => Promise<void>;
-  refreshLive: () => Promise<void>;
+  refreshCore: (opts?: { silent?: boolean }) => Promise<void>;
+  refreshAttendance: (opts?: { silent?: boolean }) => Promise<void>;
+  refreshLive: (opts?: { silent?: boolean }) => Promise<void>;
   resolveAssignments: (employeeId: string) => Promise<AssignmentResolution>;
   setting: (key: string, fallback?: string) => string;
   settingNum: (key: string, fallback: number) => number;
@@ -69,49 +69,73 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   const dismissToast = useCallback((id: string) => setToast((prev) => prev.filter((t) => t.id !== id)), []);
 
-  const refreshCore = useCallback(async () => {
+  const inFlight = useRef<Record<string, boolean>>({});
+  const lastFailToast = useRef<Record<string, number>>({});
+  const pushFail = useCallback(
+    (key: string, t: Omit<Toast, "id">) => {
+      const now = Date.now();
+      if (now - (lastFailToast.current[key] || 0) < 8000) return;
+      lastFailToast.current[key] = now;
+      pushToast(t);
+    },
+    [pushToast]
+  );
+
+  const refreshCore = useCallback(async (opts?: { silent?: boolean }) => {
+    if (inFlight.current.core) return;
+    inFlight.current.core = true;
     try {
       const boot = await api.bootstrap();
-      setSettings(boot.settings);
-      setPolicies(boot.policies);
-      setDepartments(boot.departments);
-      setHolidays(boot.holidays);
-      const [proj, loc, emp, asg] = await Promise.all([
-        api.listProjects().catch(() => [] as Project[]),
-        api.listLocations().catch(() => [] as ProjectLocation[]),
-        api.listEmployees().catch(() => [] as Employee[]),
-        api.listAssignments().catch(() => [] as EmployeeAssignment[]),
+      setSettings(boot.settings ?? []);
+      setPolicies(boot.policies ?? []);
+      setDepartments(boot.departments ?? []);
+      setHolidays(boot.holidays ?? []);
+      const [proj, loc, emp, asg] = await Promise.allSettled([
+        api.listProjects(),
+        api.listLocations(),
+        api.listEmployees(),
+        api.listAssignments(),
       ]);
-      setProjects(proj);
-      setLocations(loc);
-      setEmployees(emp);
-      setAssignments(asg);
+      if (proj.status === "fulfilled") setProjects(proj.value);
+      if (loc.status === "fulfilled") setLocations(loc.value);
+      if (emp.status === "fulfilled") setEmployees(emp.value);
+      if (asg.status === "fulfilled") setAssignments(asg.value);
     } catch (e) {
-      pushToast({ kind: "error", title: "Gagal memuat data", detail: (e as Error).message });
+      if (!opts?.silent) pushFail("core", { kind: "error", title: "Gagal memuat data", detail: (e as Error).message });
+    } finally {
+      inFlight.current.core = false;
     }
-  }, [api, pushToast]);
+  }, [api, pushFail]);
 
-  const refreshAttendance = useCallback(async () => {
+  const refreshAttendance = useCallback(async (opts?: { silent?: boolean }) => {
+    if (inFlight.current.attendance) return;
+    inFlight.current.attendance = true;
     try {
       const rows = await api.listAttendance({});
       setAttendance(rows);
     } catch (e) {
-      pushToast({ kind: "error", title: "Gagal memuat absensi", detail: (e as Error).message });
+      if (!opts?.silent) pushFail("attendance", { kind: "error", title: "Gagal memuat absensi", detail: (e as Error).message });
+    } finally {
+      inFlight.current.attendance = false;
     }
-  }, [api, pushToast]);
+  }, [api, pushFail]);
 
-  const refreshLive = useCallback(async () => {
+  const refreshLive = useCallback(async (opts?: { silent?: boolean }) => {
+    if (inFlight.current.live) return;
+    inFlight.current.live = true;
     try {
       const [rows, st] = await Promise.all([api.listLive(), api.dashboardStats({})]);
       setLive(rows);
       setStats(st);
     } catch (e) {
-      pushToast({ kind: "error", title: "Gagal memuat monitoring", detail: (e as Error).message });
+      if (!opts?.silent) pushFail("live", { kind: "error", title: "Gagal memuat monitoring", detail: (e as Error).message });
+    } finally {
+      inFlight.current.live = false;
     }
-  }, [api, pushToast]);
+  }, [api, pushFail]);
 
   useEffect(() => {
-    void refreshCore();
+    void refreshCore({ silent: true });
   }, [refreshCore]);
 
   const resolveAssignments = useCallback(
